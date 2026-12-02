@@ -1,9 +1,9 @@
 """Controllers: thermostats, a rule-based demand response and a predictive controller with a human in the loop."""
 from __future__ import annotations
 
+import highspy
 import numpy as np
 from scipy import sparse
-from scipy.optimize import linprog
 
 from .scenario import DT, GRID_FEE, PEAK_CHARGE, PV_KWP, PV_YIELD, VENT_UA, Forecaster, Scenario
 
@@ -83,6 +83,7 @@ class Planner:
         self.mats = [m.matrices() for m in models]
         self.kw = heater_kw
         self._cache = {}
+        self._solvers = {}
 
     def _structure(self, h):
         """Index layout and the constant parts of the constraint matrices for horizon h."""
@@ -160,28 +161,54 @@ class Planner:
         hi[ix["p"]] = self.kw
         lo[ix["x"]] = -np.inf
         lo[ix["peak"]] = peak
+        # event rows exist for every step; outside events their right-hand side is infinite
+        inf = np.inf
+        row_lo = np.concatenate([beq, np.full(len(bub) + h, -inf)])
+        row_hi = np.concatenate([beq, bub, np.where(event, 0.0, inf)])
+        out = np.zeros((h, 2), bool) if released is None else released
+        model, state = self._model(h)
         p = ix["p"].reshape(nz, h)
-        a_ub = upper
-        steps = np.flatnonzero(event)
-        if len(steps):
-            rows, cols, vals = [], [], []
-            for j, k in enumerate(steps):
-                for z in range(nz):
-                    if released is None or not released[k, z]:
-                        rows.append(j)
-                        cols.append(p[z, k])
-                        vals.append(1.0)
-                rows.append(j)
-                cols.append(ix["v"][k])
-                vals.append(-1.0)
-            extra = sparse.csr_matrix((vals, (rows, cols)), shape=(len(steps), n))
-            a_ub = sparse.vstack([upper, extra], format="csr")
-            bub = np.concatenate([bub, np.zeros(len(steps))])
-        res = linprog(c, A_ub=a_ub, b_ub=bub, A_eq=aeq, b_eq=beq, bounds=np.column_stack([lo, hi]),
-                      method="highs")
-        if not res.success:
-            raise RuntimeError(f"planner failed: {res.message}")
-        return {"p": res.x[p].T, "ti": res.x[ix["x"].reshape(nz, h, 2)[:, :, 0]].T, "peak": res.x[ix["peak"][0]]}
+        first_event_row = len(beq) + len(bub)
+        for k, z in zip(*np.nonzero(out != state)):
+            model.changeCoeff(int(first_event_row + k), int(p[z, k]), 0.0 if out[k, z] else 1.0)
+        state[:] = out
+        cols = np.arange(n, dtype=np.int32)
+        model.changeColsCost(n, cols, c)
+        model.changeColsBounds(n, cols, lo, hi)
+        rows = np.arange(len(row_lo), dtype=np.int32)
+        model.changeRowsBounds(len(rows), rows, row_lo, row_hi)
+        model.run()
+        if model.getModelStatus() != highspy.HighsModelStatus.kOptimal:
+            model.clearSolver()
+            model.run()
+            if model.getModelStatus() != highspy.HighsModelStatus.kOptimal:
+                raise RuntimeError(f"planner failed: {model.getModelStatus()}")
+        z = np.asarray(model.getSolution().col_value)
+        return {"p": z[p].T, "ti": z[ix["x"].reshape(nz, h, 2)[:, :, 0]].T, "peak": z[ix["peak"][0]]}
+
+    def _model(self, h):
+        """One HiGHS model per horizon, kept so that every solve starts from the previous basis."""
+        if h not in self._solvers:
+            ix, n, aeq, upper = self._structure(h)
+            p = ix["p"].reshape(2, h)
+            rows = np.tile(np.arange(h), 3)
+            cols = np.concatenate([p[0], p[1], ix["v"]])
+            vals = np.concatenate([np.ones(2 * h), -np.ones(h)])
+            dr = sparse.csr_matrix((vals, (rows, cols)), shape=(h, n))
+            a = sparse.vstack([aeq, upper, dr], format="csc")
+            lp = highspy.HighsLp()
+            lp.num_col_, lp.num_row_ = n, a.shape[0]
+            lp.col_cost_ = np.zeros(n)
+            lp.col_lower_, lp.col_upper_ = np.zeros(n), np.full(n, np.inf)
+            lp.row_lower_, lp.row_upper_ = np.full(a.shape[0], -np.inf), np.full(a.shape[0], np.inf)
+            lp.a_matrix_.format_ = highspy.MatrixFormat.kColwise
+            lp.a_matrix_.start_, lp.a_matrix_.index_, lp.a_matrix_.value_ = a.indptr, a.indices, a.data
+            model = highspy.Highs()
+            model.setOptionValue("output_flag", False)
+            model.setOptionValue("threads", 1)
+            model.passModel(lp)
+            self._solvers[h] = (model, np.zeros((h, 2), bool))
+        return self._solvers[h]
 
 
 class Observer:

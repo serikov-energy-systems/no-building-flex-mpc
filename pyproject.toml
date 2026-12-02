@@ -7,7 +7,7 @@ name = "flexbuild"
 version = "0.1.0"
 description = "Predictive control and reliable energy flexibility of a Trondheim building: grey-box calibration, EnergyPlus co-simulation, MPC, human override and a Brick model"
 requires-python = ">=3.11"
-dependencies = ["numpy", "scipy", "pandas", "matplotlib", "rdflib"]
+dependencies = ["numpy", "scipy", "pandas", "matplotlib", "rdflib", "highspy", "pvlib"]
 
 [project.optional-dependencies]
 data = ["openpyxl", "requests", "pyarrow"]
