@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flexbuild"
+version = "0.1.0"
+description = "Predictive control and reliable energy flexibility of a Trondheim building: grey-box calibration, EnergyPlus co-simulation, MPC, human override and a Brick model"
+requires-python = ">=3.11"
+dependencies = ["numpy", "scipy", "pandas", "matplotlib", "rdflib"]
+
+[project.optional-dependencies]
+data = ["openpyxl", "requests", "pyarrow"]
+api = ["fastapi"]
+test = ["pytest", "fastapi", "httpx"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+flexbuild = ["*.ttl"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

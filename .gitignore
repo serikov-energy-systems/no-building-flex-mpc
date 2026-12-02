@@ -1,0 +1,11 @@
+__pycache__/
+*.egg-info/
+data/raw/suswood/
+data/raw/weather/*.zip
+data/raw/weather/*.clm
+data/raw/weather/*.pvsyst
+data/raw/weather/*.rain
+data/raw/weather/*.wea
+data/processed/
+results/ep_work/
+.pytest_cache/
