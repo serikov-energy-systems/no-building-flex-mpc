@@ -104,20 +104,23 @@ def main(workers=2):
         if not todo:
             break
         print(f"attempt {attempt}: {len(todo)} of {len(jobs)} runs, {workers} workers", flush=True)
-        try:
-            with ProcessPoolExecutor(max_workers=workers, max_tasks_per_child=4) as pool:
-                futures = {pool.submit(run_one, j): j for j in todo}
-                for i, future in enumerate(as_completed(futures), 1):
-                    try:
-                        future.result()
-                    except Exception as err:  # noted and retried in the next attempt
-                        print("failed", name(futures[future]), type(err).__name__, str(err)[:200], flush=True)
-                    if i % 10 == 0:
-                        print(f"  {i}/{len(todo)}", flush=True)
-        except Exception:  # a worker killed for memory breaks the pool: start again with one worker
-            traceback.print_exc()
-            workers = 1
-            wait_for_memory(1500)
+        # a fresh pool for every few runs returns memory; max_tasks_per_child can deadlock the executor
+        for start in range(0, len(todo), 4 * workers):
+            chunk = todo[start:start + 4 * workers]
+            try:
+                with ProcessPoolExecutor(max_workers=workers) as pool:
+                    futures = {pool.submit(run_one, j): j for j in chunk}
+                    for future in as_completed(futures):
+                        try:
+                            future.result()
+                        except Exception as err:  # noted and retried in the next attempt
+                            print("failed", name(futures[future]), type(err).__name__, str(err)[:200], flush=True)
+            except Exception:  # a worker killed for memory breaks the pool: continue with one worker
+                traceback.print_exc()
+                workers = 1
+                wait_for_memory(1500)
+                break
+            print(f"  {start + len(chunk)}/{len(todo)}", flush=True)
     missing = [name(j) for j in jobs if not (OUT / f"{name(j)}.npz").exists()]
     print("complete" if not missing else f"missing {len(missing)}: {missing[:5]}", flush=True)
     return len(missing)

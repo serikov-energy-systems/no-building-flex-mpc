@@ -1,0 +1,118 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{lmodern,microtype,booktabs,graphicx,amsmath,hyperref,parskip}
+\graphicspath{{../figures/}}
+\title{Predictive control and reliable energy flexibility\\of a heated building in Trondheim}
+\author{Mikhail Serikov}
+\date{December 2026}
+\begin{document}
+\maketitle
+
+\section{Question}
+A building can lower its electric heating for two hours when the grid asks for it. Three things matter for the
+party that asks and for the people inside: how much is delivered, how reliably it can be promised a day ahead
+and what happens to comfort and cost. The study answers them for a simulated two-zone office with direct
+electric heating and states where the method fails.
+
+\section{Method}
+\textbf{Grey-box models.} 1R1C and 2R2C thermal networks are fitted by minimising simulation error and tested
+open loop on unseen data at 1, 6 and 24 h, against persistence and (on measured data) a linear ARX model.
+
+\textbf{Building.} The test building is an EnergyPlus 26.2 office with two zones (south and north, 140~m$^2$
+each) in three variants: new heavy, new light and old heavy. Python exchanges heating power and temperatures
+every 15 minutes. Zone air capacity is multiplied by eight to represent furniture and fittings. Models and
+controller see only what a building management system would see.
+
+\textbf{Controller.} Every step a linear programme minimises energy cost (NO3 day-ahead price plus an assumed
+grid fee), a monthly capacity charge, comfort violations and heating during an event over 24 h. A Kalman
+filter estimates the two states and an unexplained heat flow. Forecast errors grow with lead time. At noon the
+controller states how much less it expects to use in tomorrow's event.
+
+\textbf{Flexibility.} The delivery is the difference to a run of the same controller, seed and weather without
+events. Offers are calibrated on November and December at the 10\,\% quantile and scored on January to
+15 March. The baseline is a PI thermostat, with a set point 2~K lower during events as rule-based response.
+
+\textbf{People, faults, interfaces.} Stylised occupants ask for warmth when cold; the controller ignores,
+honours or learns from this. On some days the forecast service or the optimiser is unavailable. Points are
+found through a Brick model queried with SPARQL, and a small API accepts overrides.
+
+\section{Measured houses}
+Three houses in Trondheim are published in the SusWoodStoves data set (Mendeley Data, 10.17632/8b7xwh2366.5,
+CC BY 4.0); periods without stove use of two of them are used. Thermostats hold the indoor temperature almost
+constant (standard deviation 0.38~K in house 2), so the data carry little information about the dynamics.
+Only the 1R1C fit of house 2 is physical (about 123~W/K and 27~kWh/K). Its 24~h test RMSE is 0.24~K, against
+0.28~K for persistence and 0.20~K for ARX. This motivates an excitation experiment.
+
+\section{Identification}
+Two weeks of pseudo-random heating are compared with two weeks of thermostat operation, both tested on a third
+run with night setback. For the heavy buildings the experiment lowers the 24~h error from 0.94 to 0.39~K (new)
+and from 1.35 to 0.54~K (old). For the light building it helps at 1 and 6~h but not at 24~h (1.40 against
+1.39~K): there the model structure, not the data, is the limit.
+
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{identification.png}
+\caption{Open-loop test error of the 2R2C models by source of identification data.}\end{figure}
+
+\section{Control and cost}
+\begin{table}[h]\centering
+\begin{tabular}{lrrr}\toprule
+Cost without events, EUR & setback & constant & predictive\\\midrule
+new, heavy & 778 & 635 & 650\\
+new, light & 876 & 659 & 641\\
+old, heavy & 1669 & 1415 & 1468\\\bottomrule
+\end{tabular}
+\caption{1 January to 15 March. Setback and predictive: mean of two seeds; constant: one seed.}
+\end{table}
+Predictive control is 12 to 27\,\% cheaper than night setback, whose morning reheating drives the capacity
+charge. It uses 9 to 14\,\% less heating energy than a constant set point but is more expensive than it in two
+buildings. The 24~h horizon does not match a monthly capacity charge: the planner pays for a higher peak
+whenever one day justifies it. A peak floor from the calibration period was tested as a remedy and made cost
+higher in all three buildings. Perfect forecasts change cost by less than 2\,\%, so forecast error is not the
+main cause. The programme also has no cost on changes of power and switches abruptly.
+
+\begin{figure}[h]\centering\includegraphics[width=0.92\linewidth]{week.png}
+\caption{One test week, including its weaknesses: abrupt switching and heat stored up to the upper limit before
+expensive hours.}\end{figure}
+
+\section{Flexibility}
+\begin{table}[h]\centering
+\begin{tabular}{llrrrr}\toprule
+Building & controller & delivered & 10\,\% quant. & cold per event & rebound\\
+ & & kW & kW & K\,h & kW\\\midrule
+new, heavy & predictive & 3.8 & 1.1 & 0.03 & 1.5\\
+ & set point $-2$ K & 6.0 & 3.5 & 2.1 & 6.9\\
+new, light & predictive & 2.2 & 0.5 & 0.12 & 6.2\\
+ & set point $-2$ K & 6.0 & 3.7 & 2.2 & 9.1\\
+old, heavy & predictive & 10.3 & 6.9 & 0.04 & 1.8\\
+ & set point $-2$ K & 10.9 & 8.8 & 4.1 & 5.4\\\bottomrule
+\end{tabular}
+\caption{Morning events 07 to 09, 52 test events each.}
+\end{table}
+The rule delivers more and its rooms get cold. The predictive controller preheats, delivers less relative to
+its own counterfactual and keeps comfort. A baseline estimated from the meter (last ten non-event days) misses
+the counterfactual delivery by 1.4 to 2.3~kW on average, which matters for any settlement.
+
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{offers.png}
+\caption{Fixed and model-based offers of the predictive controller: size and share of test events kept
+(90\,\% Clopper-Pearson intervals, events treated as independent). Target 0.9.}\end{figure}
+
+The fixed offer meets 90\,\% in three of six cases, the model-based offer in one, although it is larger in
+four. A promise from a model is therefore not yet a reliable promise. Calibration on a season that is milder
+or colder than the delivery season is one likely reason; it was not isolated here.
+
+\section{Occupants and faults}
+In the new heavy building with morning events, ignoring requests costs 612~EUR with 78 requests, honouring
+them 632~EUR with 72, and honouring plus learning 633~EUR with 33. With outages on top, the delivery falls from
+3.8 to 3.2~kW and the share of kept fixed offers from 96 to 85\,\%. The occupant model is an assumption: these
+figures compare policies and say nothing about real behaviour.
+
+\section{Limits and next steps}
+No field test, no real building management system, one building type with direct electric heating, assumed
+tariff, PV, gains and occupants. Prices of the next 24~h are taken as known, which is optimistic before the
+day-ahead publication. Weather (typical year) and prices (2024/25) are not from the same days. Holidays are
+ignored. Next steps in order of value: a peak-aware long-horizon or terminal cost, a penalty on power changes,
+rolling recalibration of offers, a heat pump with hydronic heating and a test in a real zone.
+
+Code, tables and tests accompany this report; see the README for reproduction.
+\end{document}

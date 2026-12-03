@@ -1,0 +1,13 @@
+variant,controller,floor_kw,total_eur,energy_eur,peak_kw,heating_kwh,cold_kh_occupied
+new_heavy,mpc with peak floor,14.24,746.01,355.93,15.84,3614.18,2.26
+new_heavy,mpc,,647.2,354.17,14.97,3629.91,8.3
+new_heavy,constant thermostat,,635.16,369.64,12.8,3964.83,0.26
+new_heavy,setback thermostat,,778.0,365.24,20.6,3657.89,1.59
+new_light,mpc with peak floor,14.51,729.91,330.17,16.34,3543.43,8.78
+new_light,mpc,,629.03,331.18,14.85,3548.38,21.76
+new_light,constant thermostat,,658.75,365.59,12.46,3933.04,0.46
+new_light,setback thermostat,,875.29,349.99,20.6,3638.99,0.29
+old_heavy,mpc with peak floor,24.4,1560.06,888.99,27.34,11285.67,6.61
+old_heavy,mpc,,1461.99,892.49,26.87,11455.67,11.76
+old_heavy,constant thermostat,,1415.14,975.06,20.39,13258.21,0.22
+old_heavy,setback thermostat,,1669.28,899.38,31.69,11504.3,12.56
