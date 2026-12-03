@@ -39,8 +39,8 @@ honours or learns from this. On some days the forecast service or the optimiser 
 found through a Brick model queried with SPARQL, and a small API accepts overrides.
 
 \section{Measured houses}
-Three houses in Trondheim are published in the SusWoodStoves data set (Mendeley Data, 10.17632/8b7xwh2366.5,
-CC BY 4.0); periods without stove use of two of them are used. Thermostats hold the indoor temperature almost
+Three houses in Trondheim are published in the SusWoodStoves data set (Mendeley Data,
+\url{doi.org/10.17632/8b7xwh2366.5}, CC BY 4.0); periods without stove use of two of them are used. Thermostats hold the indoor temperature almost
 constant (standard deviation 0.38~K in house 2), so the data carry little information about the dynamics.
 Only the 1R1C fit of house 2 is physical (about 123~W/K and 27~kWh/K). Its 24~h test RMSE is 0.24~K, against
 0.28~K for persistence and 0.20~K for ARX. This motivates an excitation experiment.
@@ -87,7 +87,8 @@ new, light & predictive & 2.2 & 0.5 & 0.12 & 6.2\\
 old, heavy & predictive & 10.3 & 6.9 & 0.04 & 1.8\\
  & set point $-2$ K & 10.9 & 8.8 & 4.1 & 5.4\\\bottomrule
 \end{tabular}
-\caption{Morning events 07 to 09, 52 test events each.}
+\caption{Morning events 07 to 09, 52 test events each. Rebound: largest extra power
+against the counterfactual in the two hours after the event.}
 \end{table}
 The rule delivers more and its rooms get cold. The predictive controller preheats, delivers less relative to
 its own counterfactual and keeps comfort. A baseline estimated from the meter (last ten non-event days) misses
@@ -99,7 +100,7 @@ the counterfactual delivery by 1.4 to 2.3~kW on average, which matters for any s
 
 The fixed offer meets 90\,\% in three of six cases, the model-based offer in one, although it is larger in
 four. A promise from a model is therefore not yet a reliable promise. Calibration on a season that is milder
-or colder than the delivery season is one likely reason; it was not isolated here.
+or colder than the delivery season is a possible reason; it was not tested here.
 
 \section{Occupants and faults}
 In the new heavy building with morning events, ignoring requests costs 612~EUR with 78 requests, honouring

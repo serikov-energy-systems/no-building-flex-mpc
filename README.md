@@ -78,7 +78,7 @@ power and sometimes stores heat up to the upper comfort limit.
 
 The simple rule gives more flexibility and pays with cold rooms and a larger rebound. Estimating the delivery
 from the meter alone (mean of the last ten non-event days) has a mean absolute error of 1.4 to 2.3 kW, which
-for the light and the new building is of the order of the delivery itself.
+for the light building is close to the delivery itself.
 
 ### Can it be promised?
 Two offers, both calibrated on November and December at the 10 % quantile: a fixed number, or the model's
@@ -129,7 +129,7 @@ python scripts/identify_ep.py
 python -m flexbuild.run 2              # 105 runs, resumable, about an hour on a laptop
 python -m flexbuild.report
 python scripts/peak_floor.py
-uvicorn flexbuild.api:app              # needs uvicorn
+pip install uvicorn && uvicorn flexbuild.api:app
 ```
 
 Tables are in `results/`, figures in `figures/`, a short report in `report/report.pdf`.
