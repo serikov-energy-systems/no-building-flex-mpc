@@ -70,9 +70,9 @@ power and sometimes stores heat up to the upper comfort limit.
 | Building | controller | delivered kW | 10 % quantile kW | cold per event K h | rebound kW |
 |---|---|---|---|---|---|
 | new, heavy | predictive | 3.8 | 1.1 | 0.03 | 1.5 |
-| new, heavy | set point -2 K | 6.0 | 3.5 | 2.1 | 6.9 |
+| new, heavy | set point -2 K | 6.0 | 3.5 | 2.1 | 6.8 |
 | new, light | predictive | 2.2 | 0.5 | 0.12 | 6.2 |
-| new, light | set point -2 K | 6.0 | 3.7 | 2.2 | 9.1 |
+| new, light | set point -2 K | 6.0 | 3.7 | 2.2 | 9.0 |
 | old, heavy | predictive | 10.3 | 6.9 | 0.04 | 1.8 |
 | old, heavy | set point -2 K | 10.9 | 8.8 | 4.1 | 5.4 |
 
